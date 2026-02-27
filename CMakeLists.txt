@@ -7,6 +7,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(tradingengine STATIC
+    src/core/book_side.cpp
+    src/core/matching_engine.cpp
+    src/core/order_book.cpp
     src/core/version.cpp
 )
 
@@ -18,7 +21,7 @@ target_include_directories(tradingengine
 enable_testing()
 
 add_executable(matching_engine_tests
-    tests/smoke_test.cpp
+    tests/matching_engine_tests.cpp
 )
 
 target_link_libraries(matching_engine_tests
@@ -28,3 +31,11 @@ target_link_libraries(matching_engine_tests
 
 add_test(NAME matching_engine_tests COMMAND matching_engine_tests)
 
+add_executable(matching_engine_benchmark
+    apps/benchmark.cpp
+)
+
+target_link_libraries(matching_engine_benchmark
+    PRIVATE
+        tradingengine
+)

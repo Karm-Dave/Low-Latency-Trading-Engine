@@ -1,0 +1,35 @@
+#include "tradingengine/matching_engine.hpp"
+
+#include <chrono>
+#include <cstdint>
+#include <iostream>
+
+int main() {
+  tradingengine::MatchingEngine engine;
+
+  const std::uint64_t order_count = 250000;
+  const auto start = std::chrono::high_resolution_clock::now();
+
+  for (std::uint64_t i = 1; i <= order_count; ++i) {
+    const bool buy_side = (i % 2) == 0;
+    const tradingengine::Price price = 10000 + static_cast<tradingengine::Price>(i % 5);
+    const tradingengine::OrderType type =
+        (i % 10 == 0) ? tradingengine::OrderType::Market
+                      : tradingengine::OrderType::Limit;
+
+    engine.submit_order(tradingengine::NewOrderRequest{
+        i, "BENCH", buy_side ? tradingengine::Side::Buy : tradingengine::Side::Sell,
+        type, price, 10});
+  }
+
+  const auto end = std::chrono::high_resolution_clock::now();
+  const auto elapsed_ns =
+      std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+
+  const double avg_ns =
+      static_cast<double>(elapsed_ns) / static_cast<double>(order_count);
+  std::cout << "Processed " << order_count << " orders in " << elapsed_ns
+            << " ns, avg=" << avg_ns << " ns/order\n";
+  return 0;
+}
+
