@@ -1,6 +1,18 @@
 # Revert Commands by Commit
 
-This file is updated after each working commit with:
-- what changed
-- how to return to that exact commit state
+Repository: `d:\Karm\Projects\tradingengine`
 
+1) `dab48d8` - `chore: initialize modular C++ project scaffold`
+Description: Initial CMake project, library skeleton, and baseline test harness.
+Revert command:
+`git reset --hard dab48d8`
+
+2) `e931ee4` - `feat: implement FIFO price-time matching engine core`
+Description: Core matching engine, order book, limit/market matching, cancel/modify, tests.
+Revert command:
+`git reset --hard e931ee4`
+
+3) Latest commit on `master`
+Description: Lock-free ingress queue, concurrent service layer, benchmark, architecture docs.
+Revert command:
+`git reset --hard master`

@@ -1,7 +1,9 @@
 #include "tradingengine/matching_engine.hpp"
+#include "tradingengine/engine_service.hpp"
 
 #include <iostream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #define ASSERT_TRUE(condition)                                                 \
@@ -19,6 +21,7 @@ namespace {
 
 using tradingengine::CancelOrderRequest;
 using tradingengine::ExecType;
+using tradingengine::EngineService;
 using tradingengine::MatchResult;
 using tradingengine::MatchingEngine;
 using tradingengine::ModifyOrderRequest;
@@ -125,6 +128,50 @@ bool test_modify_resets_priority_and_price() {
   return true;
 }
 
+bool test_lockfree_mpsc_ingress() {
+  EngineService service;
+  const std::size_t producer_count = 4;
+  const std::size_t per_producer = 500;
+  const std::size_t total_orders = producer_count * per_producer;
+
+  std::vector<std::thread> producers;
+  producers.reserve(producer_count);
+  for (std::size_t producer = 0; producer < producer_count; ++producer) {
+    producers.emplace_back([producer, per_producer, &service]() {
+      for (std::size_t i = 0; i < per_producer; ++i) {
+        const auto order_id =
+            static_cast<tradingengine::OrderId>(100000 + producer * per_producer + i + 1);
+        const bool buy_side = (i % 2) == 0;
+        const tradingengine::Price price = buy_side ? 100 : 110;
+        NewOrderRequest request{
+            order_id, "CONC",
+            buy_side ? Side::Buy : Side::Sell,
+            OrderType::Limit, price, 1};
+
+        while (!service.submit_new(request)) {
+          std::this_thread::yield();
+        }
+      }
+    });
+  }
+
+  for (auto& producer : producers) {
+    producer.join();
+  }
+
+  MatchResult aggregate;
+  std::size_t accepted = 0;
+  while (accepted < total_orders) {
+    MatchResult batch = service.drain_once(512);
+    accepted += count_reports(batch, ExecType::Accepted);
+    aggregate.append(std::move(batch));
+  }
+
+  ASSERT_EQ(accepted, total_orders);
+  ASSERT_EQ(service.engine().open_order_count("CONC"), total_orders);
+  return true;
+}
+
 }  // namespace
 
 int main() {
@@ -138,6 +185,7 @@ int main() {
       {"Market partial fill", test_market_order_partial_fill},
       {"Cancel + reject", test_cancel_and_reject_paths},
       {"Modify flow", test_modify_resets_priority_and_price},
+      {"Lock-free ingress", test_lockfree_mpsc_ingress},
   };
 
   std::size_t passed = 0;
@@ -159,4 +207,3 @@ int main() {
   std::cout << "All " << passed << " tests passed\n";
   return 0;
 }
-

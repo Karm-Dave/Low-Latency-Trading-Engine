@@ -11,6 +11,7 @@ add_library(tradingengine STATIC
     src/core/matching_engine.cpp
     src/core/order_book.cpp
     src/core/version.cpp
+    src/infra/engine_service.cpp
 )
 
 target_include_directories(tradingengine
