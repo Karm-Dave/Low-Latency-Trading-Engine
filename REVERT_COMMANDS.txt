@@ -12,7 +12,12 @@ Description: Core matching engine, order book, limit/market matching, cancel/mod
 Revert command:
 `git reset --hard e931ee4`
 
-3) Latest commit on `master`
+3) `ec95881` - `feat: add lock-free ingress service and concurrent validation`
 Description: Lock-free ingress queue, concurrent service layer, benchmark, architecture docs.
+Revert command:
+`git reset --hard ec95881`
+
+4) Latest commit on `master`
+Description: Includes this commit ledger update.
 Revert command:
 `git reset --hard master`
