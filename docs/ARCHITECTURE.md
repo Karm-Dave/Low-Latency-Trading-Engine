@@ -38,6 +38,10 @@
   - partial fills
   - cancel requests
   - modify requests (replace semantics; priority reset)
+  - time-in-force policy:
+    - `GTC` (book remainder)
+    - `IOC` (cancel remainder)
+    - `FOK` (execute only if fully fillable)
 
 ## Protocol Semantics
 Execution lifecycle emits normalized execution reports:
@@ -46,6 +50,12 @@ Execution lifecycle emits normalized execution reports:
 - `Cancelled`
 - `Replaced`
 - `Rejected`
+- includes exchange-style fields:
+  - `sequence`
+  - `exec_id`
+  - `status`
+  - `cumulative_quantity`
+  - `remaining` (leaves quantity)
 
 This mirrors common exchange protocol states used in FIX-like order management workflows.
 
@@ -54,4 +64,6 @@ This mirrors common exchange protocol states used in FIX-like order management w
 - Order access is O(1) average via hash map keyed by `order_id`.
 - Cancel/replace avoid deep queue surgery by lazy FIFO cleanup, minimizing random memory writes.
 - Command ingestion is lock-free for producers, enabling scalable fan-in.
-
+- Benchmark app reports both:
+  - core match-path latency
+  - concurrent ingress + matching latency
