@@ -1,0 +1,11 @@
+build/
+*.obj
+*.o
+*.exe
+*.dll
+*.a
+*.lib
+*.pdb
+*.ilk
+.vscode/
+

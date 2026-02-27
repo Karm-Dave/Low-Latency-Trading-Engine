@@ -1,0 +1,6 @@
+# Revert Commands by Commit
+
+This file is updated after each working commit with:
+- what changed
+- how to return to that exact commit state
+
