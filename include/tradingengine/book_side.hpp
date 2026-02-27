@@ -23,6 +23,7 @@ class BookSide {
   void add_order(OrderId order_id, Price price, Quantity quantity);
   void reduce_quantity(Price price, Quantity quantity);
   Price best_price();
+  std::vector<Price> price_ladder() const;
   PriceLevel* find_level(Price price);
   const PriceLevel* find_level(Price price) const;
   bool empty();
@@ -41,4 +42,3 @@ class BookSide {
 };
 
 }  // namespace tradingengine
-

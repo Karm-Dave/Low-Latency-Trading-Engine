@@ -3,7 +3,9 @@
 namespace tradingengine {
 
 BookSide::BookSide(Side side)
-    : side_(side), price_heap_(PriceComparator{side == Side::Buy}) {}
+    : side_(side), price_heap_(PriceComparator{side == Side::Buy}) {
+  levels_.reserve(1u << 12);
+}
 
 bool BookSide::PriceComparator::operator()(Price lhs, Price rhs) const {
   return bid_side ? (lhs < rhs) : (lhs > rhs);
@@ -81,7 +83,23 @@ Price BookSide::best_price() {
   return price_heap_.empty() ? kInvalidPrice : price_heap_.top();
 }
 
+std::vector<Price> BookSide::price_ladder() const {
+  std::priority_queue<Price, std::vector<Price>, PriceComparator> heap = price_heap_;
+  std::vector<Price> ladder;
+  ladder.reserve(heap.size());
+
+  while (!heap.empty()) {
+    const Price price = heap.top();
+    heap.pop();
+    auto it = levels_.find(price);
+    if (it == levels_.end() || it->second.total_quantity == 0) {
+      continue;
+    }
+    ladder.push_back(price);
+  }
+  return ladder;
+}
+
 bool BookSide::empty() { return best_price() == kInvalidPrice; }
 
 }  // namespace tradingengine
-

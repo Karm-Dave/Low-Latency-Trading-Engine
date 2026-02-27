@@ -27,7 +27,9 @@ using tradingengine::MatchingEngine;
 using tradingengine::ModifyOrderRequest;
 using tradingengine::NewOrderRequest;
 using tradingengine::OrderType;
+using tradingengine::OrderStatus;
 using tradingengine::Side;
+using tradingengine::TimeInForce;
 
 std::size_t count_reports(const MatchResult& result, ExecType type) {
   std::size_t count = 0;
@@ -128,6 +130,73 @@ bool test_modify_resets_priority_and_price() {
   return true;
 }
 
+bool test_ioc_remainder_is_cancelled() {
+  MatchingEngine engine;
+
+  engine.submit_order(NewOrderRequest{41, "IBM", Side::Sell, OrderType::Limit,
+                                      100, 10});
+
+  const MatchResult result =
+      engine.submit_order(NewOrderRequest{42, "IBM", Side::Buy, OrderType::Limit,
+                                          100, 25, TimeInForce::IOC});
+
+  ASSERT_EQ(result.trades.size(), static_cast<std::size_t>(1));
+  ASSERT_EQ(result.trades[0].quantity, 10ULL);
+  ASSERT_TRUE(!engine.has_order("IBM", 42));
+  ASSERT_EQ(engine.best_bid("IBM"), tradingengine::kInvalidPrice);
+  return true;
+}
+
+bool test_fok_only_executes_if_fully_fillable() {
+  MatchingEngine engine;
+
+  engine.submit_order(NewOrderRequest{51, "ORCL", Side::Sell, OrderType::Limit,
+                                      100, 5});
+  const MatchResult fok_fail = engine.submit_order(
+      NewOrderRequest{52, "ORCL", Side::Buy, OrderType::Limit, 100, 10,
+                      TimeInForce::FOK});
+
+  ASSERT_EQ(fok_fail.trades.size(), static_cast<std::size_t>(0));
+  ASSERT_EQ(count_reports(fok_fail, ExecType::Cancelled),
+            static_cast<std::size_t>(1));
+  ASSERT_TRUE(!engine.has_order("ORCL", 52));
+
+  const MatchResult fok_pass = engine.submit_order(
+      NewOrderRequest{53, "ORCL", Side::Buy, OrderType::Limit, 100, 5,
+                      TimeInForce::FOK});
+  ASSERT_EQ(fok_pass.trades.size(), static_cast<std::size_t>(1));
+  ASSERT_EQ(fok_pass.trades[0].quantity, 5ULL);
+  return true;
+}
+
+bool test_exchange_style_execution_fields() {
+  MatchingEngine engine;
+
+  engine.submit_order(NewOrderRequest{61, "META", Side::Sell, OrderType::Limit,
+                                      200, 5});
+  const MatchResult result =
+      engine.submit_order(NewOrderRequest{62, "META", Side::Buy, OrderType::Market,
+                                          0, 3});
+
+  ASSERT_TRUE(!result.reports.empty());
+  for (std::size_t i = 0; i + 1 < result.reports.size(); ++i) {
+    ASSERT_TRUE(result.reports[i + 1].exec_id > result.reports[i].exec_id);
+    ASSERT_TRUE(result.reports[i + 1].sequence > result.reports[i].sequence);
+  }
+
+  bool found_taker_trade = false;
+  for (const auto& report : result.reports) {
+    if (report.order_id == 62 && report.type == ExecType::Trade) {
+      found_taker_trade = true;
+      ASSERT_EQ(report.cumulative_quantity, 3ULL);
+      ASSERT_EQ(report.remaining, 0ULL);
+      ASSERT_EQ(report.status, OrderStatus::Filled);
+    }
+  }
+  ASSERT_TRUE(found_taker_trade);
+  return true;
+}
+
 bool test_lockfree_mpsc_ingress() {
   EngineService service;
   const std::size_t producer_count = 4;
@@ -185,6 +254,9 @@ int main() {
       {"Market partial fill", test_market_order_partial_fill},
       {"Cancel + reject", test_cancel_and_reject_paths},
       {"Modify flow", test_modify_resets_priority_and_price},
+      {"IOC remainder", test_ioc_remainder_is_cancelled},
+      {"FOK behavior", test_fok_only_executes_if_fully_fillable},
+      {"Exec fields", test_exchange_style_execution_fields},
       {"Lock-free ingress", test_lockfree_mpsc_ingress},
   };
 

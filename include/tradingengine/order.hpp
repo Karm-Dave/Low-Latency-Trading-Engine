@@ -16,6 +16,7 @@ struct NewOrderRequest {
   OrderType type = OrderType::Limit;
   Price price = kInvalidPrice;
   Quantity quantity = 0;
+  TimeInForce tif = TimeInForce::GTC;
 };
 
 struct CancelOrderRequest {
@@ -41,8 +42,12 @@ struct Trade {
 
 struct ExecutionReport {
   ExecType type = ExecType::Rejected;
+  OrderStatus status = OrderStatus::Rejected;
   Symbol symbol;
   OrderId order_id = 0;
+  Sequence sequence = 0;
+  Sequence exec_id = 0;
+  Quantity cumulative_quantity = 0;
   Quantity remaining = 0;
   Quantity last_quantity = 0;
   Price price = kInvalidPrice;
@@ -67,4 +72,3 @@ struct MatchResult {
 };
 
 }  // namespace tradingengine
-

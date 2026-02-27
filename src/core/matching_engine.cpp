@@ -11,7 +11,7 @@ OrderBook& MatchingEngine::get_or_create_book(const Symbol& symbol) {
   if (it != books_.end()) {
     return it->second;
   }
-  auto inserted = books_.emplace(symbol, OrderBook());
+  auto inserted = books_.emplace(symbol, OrderBook(symbol));
   return inserted.first->second;
 }
 
@@ -24,6 +24,16 @@ const OrderBook* MatchingEngine::find_book(const Symbol& symbol) const {
 }
 
 MatchResult MatchingEngine::submit_order(const NewOrderRequest& request) {
+  if (request.symbol.empty()) {
+    MatchResult result;
+    ExecutionReport report;
+    report.type = ExecType::Rejected;
+    report.status = OrderStatus::Rejected;
+    report.order_id = request.order_id;
+    report.text = "symbol is required";
+    result.reports.push_back(report);
+    return result;
+  }
   OrderBook& book = get_or_create_book(request.symbol);
   return book.submit_order(request, next_sequence());
 }
@@ -101,4 +111,3 @@ bool MatchingEngine::has_order(const Symbol& symbol, OrderId order_id) const {
 }
 
 }  // namespace tradingengine
-

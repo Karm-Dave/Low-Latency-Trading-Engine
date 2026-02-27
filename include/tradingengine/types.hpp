@@ -15,6 +15,15 @@ constexpr Price kInvalidPrice = static_cast<Price>(-1);
 
 enum class Side : std::uint8_t { Buy = 0, Sell = 1 };
 enum class OrderType : std::uint8_t { Limit = 0, Market = 1 };
+enum class TimeInForce : std::uint8_t { GTC = 0, IOC = 1, FOK = 2 };
+enum class OrderStatus : std::uint8_t {
+  New = 0,
+  PartiallyFilled = 1,
+  Filled = 2,
+  Cancelled = 3,
+  Replaced = 4,
+  Rejected = 5
+};
 enum class ExecType : std::uint8_t {
   Accepted = 0,
   Trade = 1,
@@ -24,4 +33,3 @@ enum class ExecType : std::uint8_t {
 };
 
 }  // namespace tradingengine
-
