@@ -21,3 +21,20 @@ Revert command:
 Description: Includes this commit ledger update.
 Revert command:
 `git reset --hard master`
+
+## Branch: `feat/hft-hardening`
+
+5) `9be4b5a` - `feat: add IOC/FOK and exchange-style execution reporting`
+Description: Adds `IOC/FOK`, exchange-style execution fields (`status`, `exec_id`, `sequence`, `cumulative_quantity`), and expanded tests.
+Revert command:
+`git reset --hard 9be4b5a`
+
+6) `bfd3885` - `perf: harden benchmark execution and report core vs concurrent latency`
+Description: Fixes benchmark queue deadlock risk, adds concurrent draining, and reports both core match-path and concurrent ingress latency.
+Revert command:
+`git reset --hard bfd3885`
+
+7) Latest commit on `feat/hft-hardening`
+Description: Includes this commit ledger update.
+Revert command:
+`git reset --hard feat/hft-hardening`
